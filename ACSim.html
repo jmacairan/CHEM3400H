@@ -1,0 +1,625 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4f5f0">
+<title>Affinity chromatography simulator · CHEM 3400H</title>
+<style>
+  :root {
+    color-scheme: light;
+    --paper: #f4f5f0;
+    --white: #fdfefa;
+    --ink: #182d26;
+    --muted: #52645b;
+    --rule: #ccd7cf;
+    --accent: #00614b;
+    --target: #007b60;
+    --unbound: #806967;
+    --eluent: #a35427;
+    --soft: #e9f1eb;
+    font: 16px/1.48 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box }
+  body { margin: 0; color: var(--ink); background: var(--paper) }
+  main { width: min(1250px, 100%); margin: auto; padding: 34px clamp(16px, 4vw, 53px) 36px }
+  h1, h2, h3, p, figure { margin: 0 }
+  button, select, input { font: inherit; touch-action: manipulation; -webkit-tap-highlight-color: #00614b26 }
+  a { color: var(--accent); text-underline-offset: .16em }
+  svg { display: block; width: 100%; height: auto }
+  sub { line-height: 0 }
+  :focus-visible { outline: 3px solid #0c8068; outline-offset: 3px }
+  .course {
+    display: flex; flex-wrap: wrap; gap: 5px 10px; margin-bottom: 12px;
+    color: var(--accent); font-size: .78rem; font-weight: 680; letter-spacing: .04em;
+  }
+  .course span:first-child { padding-left: 9px; border-left: 3px solid var(--accent) }
+  .course span:last-child { color: var(--muted); font-weight: 540 }
+  h1 { font-size: clamp(2.12rem, 5vw, 3.6rem); line-height: 1; letter-spacing: -.055em; font-weight: 730 }
+  .intro p { margin: 12px 0 21px; color: var(--muted); max-width: 60ch }
+  .setup {
+    display: grid; grid-template-columns: 1fr .82fr; column-gap: 22px; padding: 16px 0 17px;
+    border-block: 1px solid var(--rule);
+  }
+  .setup label, .field-label { display: block; font-size: .82rem; font-weight: 680; margin: 0 0 6px }
+  .choices { display: inline-flex; flex-wrap: wrap; gap: 5px }
+  button, select {
+    min-height: 42px; border: 1px solid #adbfaf; border-radius: 7px; background: var(--white);
+    color: var(--ink); font-size: .86rem; font-weight: 640; padding: 8px 12px; cursor: pointer;
+  }
+  select { width: 100%; max-width: 332px }
+  button:hover, select:hover { background: #eaf1eb }
+  .choices button[aria-pressed="true"] { color: #fff; background: var(--accent); border-color: var(--accent) }
+  .help { margin-top: 5px; color: var(--muted); font-size: .82rem; line-height: 1.35 }
+  .instrument {
+    margin-top: 21px; background: var(--white); border: 1px solid var(--rule);
+    border-radius: 13px; overflow: hidden;
+  }
+  .timeline {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-bottom: 1px solid var(--rule);
+  }
+  .timeline button {
+    border: 0; border-radius: 0; padding: 10px 15px; text-align: left;
+    border-bottom: 3px solid transparent; background: #f4f7f1;
+  }
+  .timeline button + button { border-left: 1px solid var(--rule) }
+  .timeline button:hover { background: #e9f0e9 }
+  .timeline button[aria-pressed="true"] { color: #005d48; border-bottom-color: #00765a; background: #e6f0e8 }
+  .timeline span { display: block; font-size: .72rem; font-weight: 540; color: var(--muted) }
+  .instrument-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) }
+  .column, .detector { min-width: 0; padding: 14px 16px 12px }
+  .detector { border-left: 1px solid var(--rule) }
+  h2 { font-size: 1.1rem; letter-spacing: -.025em; font-weight: 720; line-height: 1.32 }
+  .column-svg { margin: 5px 0 3px }
+  .column-svg text, .zoom-svg text { fill: #425b51; font: 650 20px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif }
+  .column-svg .ligand { fill: #3f6c5d; stroke: #f6faf5; stroke-width: 1.2 }
+  .column-svg .bond { stroke: #356858; stroke-width: 2 }
+  .target { color: var(--target) }
+  .unbound { color: var(--unbound) }
+  .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 14px; color: var(--muted); font-size: .8rem }
+  .symbol { width: 10px; height: 10px; display: inline-block; vertical-align: .02em; margin-right: 4px; background: currentColor }
+  .symbol.other { border-radius: 50% }
+  .symbol.goal { transform: rotate(45deg) scale(.85); border-radius: 2px }
+  .symbol.buffer { width: 12px; height: 2px; background: #a35427; vertical-align: .25em }
+  .graph { margin-top: 4px }
+  .graph text { fill: #465b52; font: 13px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif }
+  .graph .axis-label { font-weight: 650 }
+  .graph .axis { stroke: #8ba196; stroke-width: 1 }
+  .graph .boundary { stroke: #a3b6ad; stroke-width: 1; stroke-dasharray: 3 4 }
+  .graph .trace { fill: none; stroke: #005a46; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round }
+  .graph .forecast { opacity: .27 }
+  .graph .chart-cursor { stroke: #243c32; stroke-width: 1.15 }
+  .fraction-table { width: 100%; border-collapse: collapse; font-size: .83rem }
+  .fraction-table th, .fraction-table td { padding: 4px 7px; border-top: 1px solid #dce5de; text-align: left }
+  .fraction-table th[scope="col"] { color: var(--muted); font-size: .74rem; font-weight: 620 }
+  .fraction-table td { font-variant-numeric: tabular-nums }
+  .transport {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 0;
+  }
+  .play {
+    color: #fff; background: var(--accent); border-color: var(--accent);
+    min-width: 99px;
+  }
+  .play:hover { background: #004735 }
+  .scrub { flex: 1; min-width: 145px; max-width: 320px; margin-left: 4px }
+  .scrub-top { display: flex; gap: 5px; justify-content: space-between; font-size: .80rem; font-weight: 650 }
+  #volume-label { font-variant-numeric: tabular-nums; color: var(--accent); white-space: nowrap }
+  input[type="range"] { width: 100%; min-height: 28px; margin: 0; accent-color: var(--accent); cursor: pointer }
+  .live-note {
+    padding: 11px 16px; background: #eaf2ea; border-top: 1px solid var(--rule);
+    font-size: .9rem; line-height: 1.42;
+  }
+  .binding { display: grid; grid-template-columns: minmax(0, .78fr) minmax(0, 1fr); align-items: center; gap: 22px; margin-top: 17px; padding: 13px 15px; border-block: 1px solid var(--rule) }
+  .binding svg { max-height: 172px }
+  .binding h2 { margin-bottom: 7px }
+  .binding p { max-width: 53ch; color: var(--muted); font-size: .93rem }
+  .binding p + p { margin-top: 8px }
+  .zoom-svg .bound-object { transition: transform 250ms cubic-bezier(.22,.62,.30,1) }
+  details { margin-top: 12px; font-size: .9rem }
+  summary { min-height: 42px; padding: 10px 0; cursor: pointer; color: var(--accent); font-weight: 670 }
+  details p { max-width: 76ch; margin: 0 0 8px }
+  .credit { margin-top: 10px; font-size: .73rem; color: #61736a }
+  .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0 }
+  @media (max-width: 870px) {
+    .instrument-grid { grid-template-columns: minmax(0, 1fr) }
+    .detector { border-left: 0; border-top: 1px solid var(--rule) }
+    .column-svg, .graph { max-width: 670px; margin-inline: auto }
+  }
+  @media (max-width: 590px) {
+    main { padding: 23px 14px max(28px, env(safe-area-inset-bottom)) }
+    .setup { grid-template-columns: minmax(0, 1fr); row-gap: 13px; padding: 12px 0 }
+    .instrument { margin-top: 15px }
+    .column, .detector { padding: 11px 10px }
+    .timeline button { padding: 8px 9px }
+    .scrub { flex-basis: 100%; margin-left: 0 }
+    .binding { grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 12px 1px }
+    .binding svg { max-height: 150px }
+    .live-note { padding: 10px }
+    .transport { align-items: stretch }
+  }
+  @media (pointer: coarse) { button, select, input[type="range"], summary { min-height: 44px } }
+  @media (prefers-reduced-motion: reduce) { .zoom-svg .bound-object { transition: none } }
+</style>
+</head>
+<body>
+<main>
+  <header class="intro">
+    <div class="course"><span>CHEM 3400H</span><span>Lectures 19–20</span></div>
+    <h1>Affinity chromatography</h1>
+    <p>Choose a resin and follow the target protein through loading, washing, and elution.</p>
+  </header>
+
+  <section class="setup" aria-label="Set up the separation">
+    <div>
+      <p class="field-label" id="resin-label">Column chemistry</p>
+      <div class="choices" role="group" aria-labelledby="resin-label">
+        <button type="button" id="protein-a" aria-pressed="true">Protein A</button>
+        <button type="button" id="imac" aria-pressed="false">Ni²⁺ affinity (IMAC)</button>
+      </div>
+      <p class="help" id="resin-help">Protein A captures compatible IgG antibodies through their Fc stem.</p>
+    </div>
+    <div>
+      <label for="buffer">Buffer for the elution step</label>
+      <select id="buffer">
+        <option value="elute" id="matched-buffer">Switch to low-pH buffer</option>
+        <option value="wash">Keep the wash buffer</option>
+      </select>
+      <p class="help" id="buffer-help">Lowering the pH weakens binding between IgG and Protein A.</p>
+    </div>
+  </section>
+
+  <section class="instrument" aria-label="Column animation and chromatogram">
+    <div class="timeline" role="group" aria-label="Jump to a stage of the run">
+      <button type="button" data-stage="load" aria-pressed="true">Load<span>0–3 CV</span></button>
+      <button type="button" data-stage="wash" aria-pressed="false">Wash<span>3–6 CV</span></button>
+      <button type="button" data-stage="elute" aria-pressed="false">Elute<span>6–12 CV</span></button>
+    </div>
+    <div class="instrument-grid">
+      <figure class="column">
+        <h2>Packed affinity column</h2>
+        <svg class="column-svg" viewBox="0 0 720 265" role="img" aria-label="A cutaway showing ligand-coated beads inside the column and proteins moving through it.">
+          <defs>
+            <linearGradient id="column-shell" x2="0" y2="1">
+              <stop offset="0" stop-color="#edf4ee"/>
+              <stop offset="1" stop-color="#c4dacf"/>
+            </linearGradient>
+            <radialGradient id="resin-bead" cx=".35" cy=".27" r=".85">
+              <stop offset="0" stop-color="#dceae0"/>
+              <stop offset=".75" stop-color="#a2bdad"/>
+              <stop offset="1" stop-color="#89ad9c"/>
+            </radialGradient>
+            <pattern id="frit" width="5" height="5" patternUnits="userSpaceOnUse">
+              <path d="M1 0v5" stroke="#779789" stroke-width="1.4"/>
+            </pattern>
+            <clipPath id="chamber"><rect x="89" y="49" width="525" height="171" rx="16"/></clipPath>
+            <symbol id="igg" viewBox="-15 -13 30 26">
+              <path d="M0 10V0M0 0L-9-9M0 0L9-9" fill="none" stroke="currentColor" stroke-width="4.3" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M0 4v6" fill="none" stroke="#005643" stroke-width="2.6" stroke-linecap="round"/>
+            </symbol>
+            <symbol id="his" viewBox="-15 -13 30 26">
+              <path d="M-11-1q-2-5 3-7l7-2 6 2 6 5 1 5-6 5-7 1-9-4z" fill="currentColor"/>
+              <path d="M0 7v3" stroke="#005643" stroke-width="2"/>
+              <path d="M-4 10h8" stroke="#005643" stroke-width="3" stroke-linecap="round"/>
+            </symbol>
+          </defs>
+          <text x="69" y="29">Inlet</text>
+          <text x="689" y="29" text-anchor="end">Detector</text>
+          <path d="M12 135h692" stroke="#77998a" stroke-width="14" stroke-linecap="round"/>
+          <path d="M12 135h692" stroke="#f3f9f4" stroke-width="8"/>
+          <rect x="71" y="37" width="561" height="197" rx="27" fill="url(#column-shell)" stroke="#6f9484" stroke-width="1.5"/>
+          <rect x="89" y="49" width="525" height="171" rx="16" fill="#eaf4ed"/>
+          <g clip-path="url(#chamber)">
+            <rect id="eluent-front" x="89" y="49" width="0" height="171" fill="#e8c7a1" opacity=".56"/>
+            <line id="eluent-edge" x1="89" x2="89" y1="49" y2="220" stroke="#ad6534" stroke-width="2" stroke-dasharray="5 4" visibility="hidden"/>
+            <g id="beads"></g>
+            <rect x="90" y="49" width="11" height="172" fill="url(#frit)"/>
+            <rect x="603" y="49" width="10" height="172" fill="url(#frit)"/>
+          </g>
+          <rect x="89" y="49" width="525" height="171" rx="16" fill="none" stroke="#81a293"/>
+          <rect x="653" y="115" width="31" height="40" rx="5" fill="#e2eee7" stroke="#6e9886"/>
+          <rect x="659" y="123" width="19" height="24" rx="4" fill="#fdfefa" stroke="#8ba99a"/>
+          <g id="proteins"></g>
+          <path d="M260 249h174v-4l12 5-12 5v-4H260z" fill="#59786a"/>
+        </svg>
+        <figcaption class="legend">
+          <span><span class="symbol goal target" aria-hidden="true"></span><span id="target-name">IgG target</span></span>
+          <span><span class="symbol other unbound" aria-hidden="true"></span>Other proteins</span>
+          <span><span class="symbol buffer" aria-hidden="true"></span>Eluent front</span>
+        </figcaption>
+        <div class="transport">
+          <button id="play" type="button" class="play">Run column</button>
+          <button id="reset" type="button">Restart</button>
+          <div class="scrub">
+            <div class="scrub-top"><label for="volume">Run position</label><output id="volume-label" for="volume" aria-live="off">0.0 CV</output></div>
+            <input id="volume" type="range" min="0" max="12" step=".1" value="0">
+          </div>
+        </div>
+      </figure>
+
+      <section class="detector" aria-label="Detector trace and fractions">
+        <h2>Chromatogram</h2>
+        <svg class="graph" viewBox="0 0 435 202" role="img" aria-label="A simulated absorbance chromatogram that draws as protein leaves the column.">
+          <defs><clipPath id="chart-window"><rect id="chart-width" x="47" y="22" width="0" height="136"/></clipPath></defs>
+          <g id="axes"></g>
+          <path id="projected" class="trace forecast"/>
+          <path id="observed" class="trace" clip-path="url(#chart-window)"/>
+          <line id="cursor" x1="47" x2="47" y1="22" y2="155" class="chart-cursor"/>
+        </svg>
+        <table class="fraction-table">
+          <caption class="sr-only">Numbers of illustrated protein markers collected in each fraction</caption>
+          <thead><tr><th scope="col">Collected fraction</th><th scope="col">Target</th><th scope="col">Other</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Flow-through</th><td id="target-load">0</td><td id="other-load">0</td></tr>
+            <tr><th scope="row">Wash</th><td id="target-wash">0</td><td id="other-wash">0</td></tr>
+            <tr><th scope="row">Eluate</th><td id="target-elute">0</td><td id="other-elute">0</td></tr>
+          </tbody>
+        </table>
+        <p class="help">Counts show the illustrated protein markers.</p>
+      </section>
+    </div>
+    <p id="stage-detail" class="live-note" aria-live="polite">IgG binds the immobilized Protein A through its Fc stem. Most other proteins leave in the flow-through.</p>
+  </section>
+
+  <section class="binding" aria-labelledby="binding-title">
+    <svg class="zoom-svg" viewBox="0 0 465 159" role="img" id="contact-figure" aria-label="Close-up of an antibody's Fc stem binding to Protein A attached to a resin bead.">
+      <path d="M33 146q52-101 132-12l8 25H27z" fill="url(#resin-bead)" stroke="#739986"/>
+      <path d="M108 99v22" stroke="#416e5e" stroke-width="4"/>
+      <g id="protein-a-contact">
+        <path d="M96 96q0-10 9-11q9-2 15 11l-6 10H101z" fill="#a36d42"/>
+        <g id="contact-igg" class="bound-object" transform="translate(0,0)">
+          <path d="M108 84V53M108 53L73 23M108 53l35-30" fill="none" stroke="#007b60" stroke-linecap="round" stroke-width="11"/>
+          <path d="M108 71v14" stroke="#005643" stroke-linecap="round" stroke-width="7"/>
+        </g>
+        <path d="M127 99h65" stroke="#668e80" stroke-width="1.3" fill="none"/>
+        <text x="202" y="103">Protein A on bead</text>
+        <path id="igg-pointer" d="M119 76h73" stroke="#668e80" stroke-width="1.3" fill="none"/>
+        <text id="igg-label" x="202" y="80">IgG Fc stem</text>
+      </g>
+      <g id="imac-contact" style="display:none">
+        <path d="M91 99q-2 13 17 12q19 0 17-13" fill="none" stroke="#836345" stroke-width="5"/>
+        <circle cx="108" cy="96" r="11" fill="#b77b44" stroke="#f9fcf8" stroke-width="1.5"/>
+        <text x="108" y="100" text-anchor="middle" style="font-size:9px;fill:#fff">Ni</text>
+        <g id="contact-his" class="bound-object" transform="translate(0,0)">
+          <path d="M66 42q13-20 39-22q25-1 39 17q12 17-2 30q-10 11-30 6q-16 8-36-4q-17-12-10-27z" fill="#007b60" stroke="#045f49" stroke-width="2"/>
+          <path d="M107 72v8h11" fill="none" stroke="#1c664e" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M100 80h18" stroke="#1c664e" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 6"/>
+        </g>
+        <path d="M125 99h67" stroke="#668e80" stroke-width="1.3" fill="none"/>
+        <text x="202" y="103">Chelated Ni²⁺</text>
+        <path id="his-pointer" d="M127 80h65" stroke="#668e80" stroke-width="1.3" fill="none"/>
+        <text id="his-label" x="202" y="84">His-tag</text>
+      </g>
+      <text x="202" y="137">Resin bead</text>
+      <path d="M155 131h37" stroke="#668e80" stroke-width="1.3" fill="none"/>
+    </svg>
+    <div>
+      <h2 id="binding-title">What holds the target?</h2>
+      <p id="binding-copy">Protein A is anchored to the resin. The Fc stem of a compatible IgG binds to it.</p>
+      <p id="binding-extra">Low pH weakens the interaction, so the IgG can be collected in the eluate.</p>
+    </div>
+  </section>
+
+  <details>
+    <summary>How to read this model</summary>
+    <p><strong>CV</strong> stands for column volume. The stage buttons jump to points in the same run. The pale trace previews the selected conditions, and the green trace fills in as proteins reach the detector.</p>
+    <p>The model assumes a compatible target and enough binding sites for the sample. The matched eluent releases the target and the wash buffer keeps it bound. Marker counts and peak shapes are illustrative. A<sub>280</sub> responds to UV-absorbing material. Use separate tests to check fraction identity and purity.</p>
+    <p><a href="https://cdn.cytivalifesciences.com/api/public/content/digi-12737-original">Protein A resin</a> · <a href="https://www.thermofisher.com/us/en/home/references/protocols/proteins-expression-isolation-and-analysis/protein-purification-protocol/purification-of-polyhistidine-containing-recombinant-proteins-with-ni-nta-purification-system.html">Ni–NTA resin and competitive elution</a></p>
+  </details>
+  <p class="credit">Illustrations and animation processed by PolygonCyber</p>
+  <noscript><p>Enable JavaScript to run the separation and update the chromatogram.</p></noscript>
+</main>
+<script>
+(() => {
+  'use strict';
+
+  const find = id => document.getElementById(id);
+  const xmlns = 'http://www.w3.org/2000/svg';
+  const clamp = fraction => Math.min(1, Math.max(0, fraction));
+  const mix = (a, b, fraction) => a + (b - a) * fraction;
+  const modeButtons = [find('protein-a'), find('imac')];
+  const buffer = find('buffer');
+  const slider = find('volume');
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const stages = ['load', 'wash', 'elute'];
+  const stageButtons = [...document.querySelectorAll('[data-stage]')];
+  const stageVolume = {load: 2.5, wash: 3.9, elute: 8.3};
+  const maximumVolume = 12;
+  const switchVolume = 6;
+  const frontTravel = 1.35;
+  const speed = maximumVolume / 9600;
+  const chart = {left: 47, right: 417, top: 22, bottom: 155};
+  const modeDescriptions = {
+    'protein-a': {
+      target: 'IgG', symbol: 'igg',
+      chemistry: 'Protein A captures compatible IgG antibodies through their Fc stem.',
+      buffer: 'Switch to low-pH buffer',
+      release: 'Lowering the pH weakens binding between IgG and Protein A.',
+      contact: 'Protein A is anchored to the resin. The Fc stem of a compatible IgG binds to it.',
+      alt: 'Close-up of an antibody’s Fc stem binding to Protein A attached to a resin bead.',
+      elute: 'The low-pH buffer weakens the Fc–Protein A interaction, and IgG leaves in the eluate.'
+    },
+    imac: {
+      target: 'His-tagged protein', symbol: 'his',
+      chemistry: 'Immobilized nickel captures a protein with an exposed His-tag.',
+      buffer: 'Switch to an imidazole eluent',
+      release: 'Imidazole competes with the His-tag for binding to the immobilized Ni²⁺.',
+      contact: 'A chelator holds Ni²⁺ on the resin. Histidines on the protein’s tag coordinate to the nickel.',
+      alt: 'Close-up of the histidine tag of a protein binding to nickel held by a chelator on a bead.',
+      elute: 'Imidazole competes for the nickel binding sites, and the His-tagged protein leaves in the eluate.'
+    }
+  };
+  const state = {mode: 'protein-a', volume: 0, playing: false, timer: 0, lastFrame: 0};
+  const chartX = volume => chart.left + volume / maximumVolume * (chart.right - chart.left);
+  let stageOnScreen = '';
+  let ligandReleased = null;
+
+  function graphic(type, attributes) {
+    const node = document.createElementNS(xmlns, type);
+    for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
+    return node;
+  }
+
+  function svgText(x, y, text, extra = {}) {
+    const label = graphic('text', {x, y, 'text-anchor': 'middle', ...extra});
+    label.textContent = text;
+    return label;
+  }
+
+  const axes = find('axes');
+  for (const [start, end, label, fill] of [[0,3,'Load','#eef3ed'],[3,6,'Wash','#f7f7ee'],[6,12,'Elute','#f8eee2']]) {
+    axes.append(
+      graphic('rect', {x: chartX(start), y: chart.top, width: chartX(end)-chartX(start), height: chart.bottom-chart.top, fill}),
+      svgText(chartX((start+end)/2),17,label,{'class':'axis-label'})
+    );
+  }
+  for (const volume of [0,3,6,9,12]) {
+    const x = chartX(volume);
+    axes.append(graphic('path', {d: `M${x} ${chart.bottom}v5`, class:'axis'}), svgText(x, 176, volume));
+    if (volume === 3 || volume === 6) axes.append(graphic('line', {x1:x, x2:x, y1:chart.top, y2:chart.bottom, class:'boundary'}));
+  }
+  axes.append(
+    graphic('path', {d:`M${chart.left} ${chart.top}V${chart.bottom}H${chart.right}`, class:'axis', fill:'none'}),
+    svgText(14, 88, 'A₂₈₀ (a.u.)', {transform:'rotate(-90 14 88)',class:'axis-label'}),
+    svgText(233,196,'Volume (CV)',{class:'axis-label'})
+  );
+
+  const beadGroup = find('beads');
+  const anchors = [];
+  const beadXs = [145, 228, 311, 394, 477, 560];
+  for (const [i, x] of beadXs.entries()) {
+    for (const top of [true, false]) {
+      const y = top ? 82 : 186;
+      const side = top ? 1 : -1;
+      const attachmentX = x + (i % 2 ? -5 : 5);
+      const ligandY = y + side * 36;
+      beadGroup.append(
+        graphic('circle', {cx:x, cy:y, r:38, fill:'url(#resin-bead)', stroke:'#688f7e', 'stroke-width':1.15}),
+        graphic('path', {d:`M${x-22} ${y-10}q15-14 35-10m-30 25q11-8 29-8m-20 19q14-6 24-4`, fill:'none', stroke:'#80a798', 'stroke-width':2.5, 'stroke-linecap':'round', opacity:.38}),
+        graphic('path', {d:`M${attachmentX} ${ligandY}v${side*8}`, class:'bond'}),
+        graphic('circle', {cx:attachmentX, cy:ligandY+side*8, r:3.7, class:'ligand'})
+      );
+      if ((i % 2 === 0 && top) || (i % 2 !== 0 && !top) || i === 2 || i === 5) {
+        anchors.push({x:attachmentX, y:ligandY+side*18, top});
+      }
+    }
+  }
+
+  const proteins = find('proteins');
+  const targets = anchors.map((anchor, index) => {
+    const shape = graphic('use', {width:28, height:25, color:'#007b60'});
+    proteins.append(shape);
+    const inlet = .12 + index * .22;
+    const bind = inlet + .48 + (anchor.x - 100) * .0009;
+    const release = switchVolume + frontTravel * (anchor.x - 89) / (614 - 89) + .16 + (index % 3) * .10;
+    const exit = release + .60 + (668 - anchor.x) * .0024 + index % 2 * .13;
+    return {anchor, shape, inlet, bind, release, exit};
+  });
+  const impurities = Array.from({length:18}, (_, index) => {
+    const delayed = index >= 13;
+    const inlet = delayed ? 2.31 + (index-13)*.12 : index * .13;
+    const exit = inlet + (delayed ? 1.22 + (index % 3)*.17 : 1.01 + (index % 5)*.065);
+    const shape = graphic('circle', {r: 4 + (index % 3)*.7, fill:'#806967', stroke:'#fafdf8', 'stroke-width':1});
+    proteins.prepend(shape);
+    return {shape, inlet, exit, lane: 129 + (index % 4) * 4.6};
+  });
+
+  function stageAt(volume) {
+    return volume < 3 ? 'load' : volume < switchVolume ? 'wash' : 'elute';
+  }
+
+  function signalAt(volume) {
+    let signal = 0;
+    for (const other of impurities) signal += .42 * Math.exp(-.5 * ((volume - other.exit) / .22) ** 2);
+    if (buffer.value === 'elute') {
+      for (const target of targets) signal += .82 * Math.exp(-.5 * ((volume - target.exit) / .28) ** 2);
+    }
+    return signal;
+  }
+
+  function plot() {
+    const points = Array.from({length: 241}, (_, i) => {
+      const volume = i * maximumVolume / 240;
+      const y = chart.bottom - signalAt(volume) / 9 * (chart.bottom - chart.top);
+      return `${chartX(volume).toFixed(2)},${y.toFixed(2)}`;
+    });
+    const path = 'M' + points.join(' L');
+    find('projected').setAttribute('d', path);
+    find('observed').setAttribute('d', path);
+  }
+
+  function drawProteins(volume) {
+    for (const {shape, inlet, exit, lane} of impurities) {
+      const progress = (volume - inlet) / (exit - inlet);
+      const visible = progress >= 0 && progress <= 1;
+      shape.setAttribute('visibility', visible ? 'visible' : 'hidden');
+      if (!visible) continue;
+      shape.setAttribute('cx', mix(28, 669, progress));
+      shape.setAttribute('cy', mix(lane, 135, clamp((progress - .9) * 10)) + 2.1 * Math.sin(progress * 26));
+    }
+    for (const {shape, anchor, inlet, bind, release, exit} of targets) {
+      const releasing = buffer.value === 'elute' && volume >= release;
+      const visible = volume >= inlet && (!releasing || volume <= exit);
+      shape.setAttribute('visibility', visible ? 'visible' : 'hidden');
+      if (!visible) continue;
+      let x, y, rotation;
+      if (releasing) {
+        const motion = clamp((volume - release) / (exit - release));
+        x = mix(anchor.x, 669, motion);
+        y = mix(anchor.y, 135, clamp(motion * 3));
+        rotation = anchor.top ? 180 * (1 - clamp(motion * 4)) : 0;
+      } else {
+        const motion = clamp((volume - inlet) / (bind - inlet));
+        x = mix(28, anchor.x, motion);
+        y = mix(135, anchor.y, clamp((motion - .72) / .28));
+        rotation = anchor.top ? 180 * clamp((motion - .72) / .28) : 0;
+      }
+      shape.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${rotation.toFixed(1)}) translate(-14 -12.5)`);
+    }
+  }
+
+  function updateFractions(volume) {
+    for (const phase of stages) {
+      const count = particles => particles.filter(particle => particle.exit <= volume && stageAt(particle.exit) === phase).length;
+      find('target-' + phase).textContent = buffer.value === 'elute' ? count(targets) : 0;
+      find('other-' + phase).textContent = count(impurities);
+    }
+  }
+
+  function updateStage(volume) {
+    const mode = modeDescriptions[state.mode];
+    const phase = stageAt(volume);
+    if (stageOnScreen !== phase) {
+      stageOnScreen = phase;
+      for (const button of stageButtons) button.setAttribute('aria-pressed', String(button.dataset.stage === phase));
+      const passages = {
+        load: state.mode === 'protein-a'
+          ? 'IgG binds Protein A through its Fc stem. Most other proteins leave in the flow-through.'
+          : 'The His-tag coordinates to immobilized Ni²⁺. Most other proteins leave in the flow-through.',
+        wash: `Wash buffer carries the remaining unbound proteins out. The ${mode.target} stays bound to the resin.`,
+        elute: buffer.value === 'elute' ? mode.elute : `The wash buffer keeps the ${mode.target} bound. There is no target peak in the eluate.`
+      };
+      find('stage-detail').textContent = passages[phase];
+    }
+    const released = phase === 'elute' && buffer.value === 'elute' && volume > 7.5;
+    if (ligandReleased !== released) {
+      ligandReleased = released;
+      const lift = released ? -14 : 0;
+      find('contact-igg').setAttribute('transform', `translate(0,${lift})`);
+      find('contact-his').setAttribute('transform', `translate(0,${lift})`);
+      find('igg-label').setAttribute('y', 80 + lift);
+      find('his-label').setAttribute('y', 84 + lift);
+      find('igg-pointer').setAttribute('transform', `translate(0,${lift})`);
+      find('his-pointer').setAttribute('transform', `translate(0,${lift})`);
+      find('binding-title').textContent = released ? 'The target has been released' : 'What holds the target?';
+      find('binding-copy').textContent = released ? mode.elute : mode.contact;
+      find('binding-extra').textContent = released
+        ? (state.mode === 'protein-a' ? 'Neutralize a low-pH fraction promptly when required for the antibody.' : 'The nickel remains chelated to the resin.')
+        : mode.release;
+    }
+  }
+
+  function draw(volume) {
+    state.volume = volume;
+    slider.value = volume;
+    slider.setAttribute('aria-valuetext', `${volume.toFixed(1)} column volumes`);
+    find('volume-label').value = `${volume.toFixed(1)} CV`;
+    const progress = buffer.value === 'elute' ? clamp((volume - switchVolume) / frontTravel) : 0;
+    const edge = mix(89, 614, progress);
+    find('eluent-front').setAttribute('width', edge - 89);
+    const front = find('eluent-edge');
+    front.setAttribute('x1', edge);
+    front.setAttribute('x2', edge);
+    front.setAttribute('visibility', progress > 0 && progress < 1 ? 'visible' : 'hidden');
+    drawProteins(volume);
+    find('chart-width').setAttribute('width', chartX(volume) - chart.left);
+    find('cursor').setAttribute('x1', chartX(volume));
+    find('cursor').setAttribute('x2', chartX(volume));
+    updateFractions(volume);
+    updateStage(volume);
+  }
+
+  function playerLabel() {
+    find('play').textContent = state.playing ? 'Pause' : state.volume >= maximumVolume ? 'Replay' : state.volume > 0 ? 'Resume' : 'Run column';
+  }
+
+  function pause() {
+    if (state.timer) cancelAnimationFrame(state.timer);
+    state.playing = false;
+    state.timer = 0;
+    playerLabel();
+  }
+
+  function playFrame(time) {
+    if (!state.playing) return;
+    const delta = state.lastFrame ? Math.min(time - state.lastFrame, 64) : 0;
+    state.lastFrame = time;
+    draw(Math.min(maximumVolume, state.volume + speed * delta));
+    if (state.volume >= maximumVolume) pause();
+    else state.timer = requestAnimationFrame(playFrame);
+  }
+
+  function configure(mode, reset) {
+    pause();
+    state.mode = mode;
+    const information = modeDescriptions[mode];
+    find('resin-help').textContent = information.chemistry;
+    find('matched-buffer').textContent = information.buffer;
+    find('buffer-help').textContent = buffer.value === 'elute' ? information.release : 'Under the model’s wash conditions, the target remains bound.';
+    find('target-name').textContent = information.target;
+    find('contact-figure').setAttribute('aria-label', information.alt);
+    find('protein-a-contact').style.display = mode === 'protein-a' ? '' : 'none';
+    find('imac-contact').style.display = mode === 'imac' ? '' : 'none';
+    for (const button of modeButtons) button.setAttribute('aria-pressed', String(button.id === mode));
+    for (const particle of targets) particle.shape.setAttribute('href', '#' + information.symbol);
+    plot();
+    stageOnScreen = '';
+    ligandReleased = null;
+    draw(reset ? 0 : state.volume);
+    playerLabel();
+  }
+
+  for (const button of modeButtons) button.addEventListener('click', () => configure(button.id, true));
+  buffer.addEventListener('change', () => configure(state.mode, false));
+  for (const button of stageButtons) {
+    button.addEventListener('click', () => {
+      pause();
+      draw(stageVolume[button.dataset.stage]);
+      playerLabel();
+    });
+  }
+  slider.addEventListener('input', () => {
+    pause();
+    draw(Number(slider.value));
+    playerLabel();
+  });
+  find('reset').addEventListener('click', () => {
+    pause();
+    draw(0);
+    playerLabel();
+  });
+  find('play').addEventListener('click', () => {
+    if (state.playing) {
+      pause();
+      return;
+    }
+    if (state.volume >= maximumVolume) draw(0);
+    if (reducedMotion.matches) {
+      const stops = [stageVolume.load, stageVolume.wash, stageVolume.elute, maximumVolume];
+      draw(stops.find(value => value > state.volume) ?? maximumVolume);
+      playerLabel();
+      return;
+    }
+    state.playing = true;
+    state.lastFrame = 0;
+    playerLabel();
+    state.timer = requestAnimationFrame(playFrame);
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && state.playing) pause();
+  });
+  configure('protein-a', true);
+})();
+</script>
+</body>
+</html>
