@@ -1,0 +1,650 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5f6f1">
+<title>Size exclusion chromatography simulator · CHEM 3400H</title>
+<style>
+  :root {
+    color-scheme: light;
+    --ink: #172a23;
+    --muted: #4f6159;
+    --paper: #f5f6f1;
+    --panel: #fcfdf9;
+    --line: #cbd6ce;
+    --green: #005c47;
+    --sample: #00785f;
+    --reference: #a34c22;
+    --soft: #e1eee6;
+    --chart: #28463c;
+    font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box }
+  body { margin: 0; background: var(--paper); color: var(--ink) }
+  main { width: min(1220px, 100%); margin: auto; padding: 32px clamp(16px, 4vw, 48px) 34px }
+  h1, h2, h3, p, figure { margin: 0 }
+  button, input, output { font: inherit }
+  a { color: var(--green); text-underline-offset: .15em }
+  button, summary, input { touch-action: manipulation }
+  :focus-visible { outline: 3px solid #117f69; outline-offset: 4px }
+  svg { display: block; width: 100%; height: auto }
+  sub { line-height: 0 }
+  .course {
+    display: flex; flex-wrap: wrap; align-items: center; column-gap: 10px; row-gap: 0;
+    margin-bottom: 13px; color: var(--green); font-size: .78rem; font-weight: 680; letter-spacing: .04em;
+  }
+  .course span:first-child { padding-left: 10px; border-left: 3px solid var(--green) }
+  .course span + span { color: var(--muted); font-weight: 500 }
+  .intro { padding-bottom: 24px }
+  .intro h1 {
+    font-size: clamp(2.2rem, 5vw, 3.65rem); font-weight: 720; letter-spacing: -.055em;
+    line-height: .99; text-wrap: balance; margin-bottom: 13px;
+  }
+  .intro p { color: var(--muted); max-width: 61ch }
+  .bench { border-block: 1px solid var(--line); background: var(--panel) }
+  .comparison { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) }
+  .specimen { min-width: 0; padding: 15px 21px 16px }
+  .specimen + .specimen { border-left: 1px solid var(--line) }
+  .specimen h2 { font-size: 1rem; line-height: 1.3; font-weight: 690 }
+  .specimen .description { margin-top: 4px; min-height: 2.8em; color: var(--muted); font-size: .83rem; line-height: 1.4 }
+  .specimen svg { max-height: 148px; margin: 4px auto }
+  .read-control { display: grid; gap: 3px }
+  .input-label { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-weight: 640; font-size: .85rem }
+  output, .numeric { font-variant-numeric: tabular-nums; white-space: nowrap }
+  .input-label output { color: var(--green); font-weight: 720 }
+  input[type="range"] { width: 100%; min-height: 29px; margin: 0; accent-color: var(--green); cursor: pointer }
+  .bounds { display: flex; justify-content: space-between; color: var(--muted); font-size: .74rem; line-height: 1.2 }
+  .static-note { margin-top: 7px; font-size: .83rem; color: var(--muted) }
+  .flow-area { padding-top: 25px }
+  .flow-layout { display: grid; grid-template-columns: minmax(0, 1.17fr) minmax(0, 1fr); gap: 21px }
+  .view { min-width: 0; border: 1px solid var(--line); background: var(--panel); border-radius: 14px; overflow: hidden }
+  .view-header { padding: 16px 17px 0 }
+  .view-header h2 { font-size: 1.12rem; letter-spacing: -.02em; font-weight: 710 }
+  .view-header p { color: var(--muted); font-size: .83rem; margin-top: 3px }
+  .column-visual { padding: 3px 12px 0 }
+  .graph-visual { padding: 3px 8px 0 }
+  .column-svg text { font: 600 21px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #425951 }
+  .column-svg .flow-arrow { fill: #55756b }
+  .column-svg .route {
+    fill: none; stroke-width: 3.25; stroke-linecap: round;
+    opacity: .44; vector-effect: non-scaling-stroke;
+  }
+  .sample-route { stroke: var(--sample) }
+  .reference-route { stroke: var(--reference); stroke-dasharray: 1 5 }
+  .column-svg .tail { opacity: .26; stroke: #fcfdf9; stroke-width: 1.2 }
+  .molecule-probe { pointer-events: none }
+  .run-controls {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 0 16px 13px;
+  }
+  button {
+    cursor: pointer; min-height: 42px; padding: 8px 13px; color: var(--ink);
+    font-size: .85rem; font-weight: 670; border: 1px solid var(--line); background: white; border-radius: 7px;
+  }
+  button:hover { background: #f0f5ef }
+  .run-button {
+    display: inline-flex; align-items: center; gap: 9px; background: var(--green);
+    border-color: var(--green); color: #fff;
+  }
+  .run-button:hover { background: #004a38 }
+  .play-icon { width: 11px; height: 12px; background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%) }
+  .play-icon[data-playing="true"] { clip-path: polygon(0 0, 36% 0, 36% 100%, 64% 100%, 64% 0, 100% 0, 100% 100%, 0 100%) }
+  .scrub { display: grid; flex: 1; min-width: 140px; max-width: 240px; margin-left: 4px }
+  .graph text { fill: #465b52; font: 13px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif }
+  .graph .axis-label { font-weight: 650 }
+  .graph .axis { stroke: #879c92; stroke-width: 1 }
+  .graph .guide { stroke: #a2b6ac; stroke-width: 1; stroke-dasharray: 3 4 }
+  .graph .tick { stroke: #879c92; stroke-width: 1 }
+  .graph .sample-curve, .graph .ref-curve, .graph .signal { fill: none; stroke-width: 2.25; stroke-linejoin: round; stroke-linecap: round }
+  .sample-curve { stroke: var(--sample) }
+  .ref-curve { stroke: var(--reference); stroke-dasharray: 3 3 }
+  .signal { stroke: var(--chart) }
+  .graph .preview { opacity: .28 }
+  .graph .progress-line { stroke: var(--chart); stroke-width: 1.1; opacity: .66 }
+  .readings { width: 100%; border-collapse: collapse; font-size: .82rem; text-align: left }
+  .readings th, .readings td { padding: 7px 13px; border-top: 1px solid #dce5dd }
+  .readings thead th { color: var(--muted); font-size: .77rem; font-weight: 600 }
+  .readings td { font-variant-numeric: tabular-nums }
+  .species { white-space: nowrap }
+  .symbol { display: inline-block; width: 9px; height: 9px; margin-right: 5px; vertical-align: .01em; background: var(--sample); border-radius: 50% }
+  .symbol.reference { border-radius: 1px; background: var(--reference) }
+  .run-status { padding: 9px 13px 11px; border-top: 1px solid #dce5dd; color: var(--ink); background: #eef5ee; font-size: .85rem; line-height: 1.4 }
+  .lesson-note {
+    padding: 10px 16px; border-top: 1px solid var(--line);
+    color: var(--muted); font-size: .8rem; line-height: 1.45;
+  }
+  .model { margin-top: 19px; border-top: 1px solid var(--line); font-size: .91rem }
+  .model summary { padding: 12px 2px; font-weight: 670; cursor: pointer; color: var(--green) }
+  .model div { max-width: 82ch; padding: 0 0 7px 2px }
+  .model p { margin-bottom: 8px }
+  .credit { margin-top: 11px; color: #5f7067; font-size: .73rem }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0 }
+  @media (max-width: 860px) {
+    .flow-layout { grid-template-columns: minmax(0, 1fr) }
+    .column-visual, .graph-visual { max-width: 650px; margin-inline: auto }
+  }
+  @media (max-width: 620px) {
+    main { padding: 23px 15px max(26px, env(safe-area-inset-bottom)) }
+    .intro { padding-bottom: 19px }
+    .comparison { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+    .specimen { padding: 12px 10px }
+    .specimen svg { max-height: 135px }
+    .specimen .description { min-height: 4.2em; font-size: .79rem }
+    .specimen:last-child {
+      grid-column: 1 / -1; border-top: 1px solid var(--line); border-left: 0;
+      display: grid; grid-template-columns: minmax(86px, .53fr) 1fr; align-items: center; column-gap: 12px;
+    }
+    .specimen:last-child svg { grid-column: 1; grid-row: 1 / span 2; max-height: 126px }
+    .specimen:last-child .pore-caption { grid-column: 2 }
+    .specimen:last-child .description { min-height: 0 }
+    .specimen:last-child .read-control { grid-column: 2; margin-top: 7px }
+    .flow-area { padding-top: 18px }
+    .flow-layout { gap: 14px }
+    .column-visual { padding-inline: 4px }
+    .view-header { padding: 12px 12px 0 }
+    .run-controls { padding-inline: 11px }
+    .scrub { min-width: 125px }
+  }
+  @media (max-width: 375px) {
+    .scrub { margin-left: 0; flex-basis: 100%; max-width: none }
+    .readings th, .readings td { padding-inline: 7px; font-size: .76rem }
+    .input-label { flex-wrap: wrap }
+  }
+  @media (pointer: coarse) {
+    input[type="range"], button, .model summary { min-height: 44px }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header class="intro">
+    <div class="course"><span>CHEM 3400H</span><span>Lecture 21</span></div>
+    <h1>Size exclusion chromatography</h1>
+    <p>Change how large a polymer behaves in solution, then follow it through a porous column beside a fixed reference.</p>
+  </header>
+
+  <section class="bench" aria-label="Molecule and pore size">
+    <div class="comparison">
+      <figure class="specimen">
+        <h2>Static size</h2>
+        <p class="description">A geometric snapshot of the polymer’s shape.</p>
+        <svg viewBox="0 0 238 157" role="img" aria-label="The same chain is shown as a fixed geometric snapshot.">
+          <ellipse cx="119" cy="129" rx="63" ry="4" fill="#d6e3da" opacity=".54"/>
+          <g id="static-chain" transform="translate(119 78) scale(.54) translate(-119 -78)"></g>
+        </svg>
+        <figcaption class="static-note">Same chain and molar mass throughout.</figcaption>
+      </figure>
+
+      <section class="specimen">
+        <h2>Hydrodynamic size</h2>
+        <p class="description">The dashed sphere would diffuse at the same rate as the polymer.</p>
+        <svg viewBox="0 0 238 157" role="img" aria-label="The polymer with an adjustable diffusion-equivalent radius.">
+          <defs>
+            <radialGradient id="solution-shade">
+              <stop offset="0%" stop-color="#dcefe2"/>
+              <stop offset="100%" stop-color="#eaf5ed" stop-opacity=".56"/>
+            </radialGradient>
+          </defs>
+          <circle id="hydro-fill" cx="119" cy="78" r="21.6" fill="url(#solution-shade)"/>
+          <g id="solution-chain" transform="translate(119 78) scale(.54) translate(-119 -78)"></g>
+          <circle id="hydro-envelope" cx="119" cy="78" r="21.6" fill="none" stroke="#16785e" stroke-width="1.9" stroke-dasharray="4 3"/>
+          <path id="radius-guide" d="M119 78H140.6" stroke="#045d47" stroke-width="1.25" opacity=".76"/>
+          <circle id="radius-end" cx="140.6" cy="78" r="2.3" fill="#045d47"/>
+        </svg>
+        <div class="read-control">
+          <div class="input-label"><label for="solute-radius">Hydrodynamic radius <i>R</i><sub>h</sub></label><output id="solute-value" for="solute-radius">3.0 nm</output></div>
+          <input id="solute-radius" type="range" min="0.5" max="9.5" step="0.1" value="3" aria-describedby="solute-range">
+          <div class="bounds" id="solute-range"><span>Smaller</span><span>Larger</span></div>
+        </div>
+      </section>
+
+      <section class="specimen">
+        <div class="pore-caption">
+          <h2>Slice through a pore</h2>
+          <p class="description">Green shows where the solute’s centre can fit.</p>
+        </div>
+        <svg viewBox="0 0 238 157" role="img" aria-label="Cross-section of a cylindrical pore. The green circle shows the space accessible to the centre of the solute.">
+          <defs>
+            <pattern id="packing-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(27)">
+              <rect width="7" height="7" fill="#e8eeea"/>
+              <path d="M0 0V7" stroke="#c1d3c7" stroke-width="1.5"/>
+            </pattern>
+          </defs>
+          <circle cx="119" cy="78" r="77" fill="url(#packing-hatch)" stroke="#a5b9ad"/>
+          <circle id="pore-outline" cx="119" cy="78" r="49" fill="#fcfdf9" stroke="#557f70" stroke-width="1.7"/>
+          <circle id="pore-access" cx="119" cy="78" r="28.8" fill="#83c6a1" stroke="#27795c" stroke-width="1.4"/>
+          <path d="M114 78h10m-5-5v10" stroke="#234e42" opacity=".8"/>
+          <path id="pore-cross" d="M109 68l20 20m0-20l-20 20" fill="none" stroke="#a3432b" stroke-width="2" visibility="hidden"/>
+        </svg>
+        <div class="read-control">
+          <div class="input-label"><label for="pore-radius">Pore radius <i>R</i><sub>p</sub></label><output id="pore-value" for="pore-radius">7.0 nm</output></div>
+          <input id="pore-radius" type="range" min="3" max="10" step="0.1" value="7" aria-describedby="pore-range">
+          <div class="bounds" id="pore-range"><span>Narrower</span><span>Wider</span></div>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <section class="flow-area" aria-label="Column and detector">
+    <div class="flow-layout">
+      <figure class="view">
+        <div class="view-header">
+          <h2>Through the column</h2>
+          <p>Solute can diffuse into a bead’s pores, then return to the flow between the beads.</p>
+        </div>
+        <div class="column-visual">
+          <svg class="column-svg" viewBox="0 0 700 247" role="img" aria-label="A cutaway of a packed SEC column, with animated paths for the sample and reference.">
+            <defs>
+              <linearGradient id="housing" x1="0" y1="0" x2="0" y2="1" gradientUnits="objectBoundingBox">
+                <stop offset="0" stop-color="#dfe9e2"/>
+                <stop offset=".23" stop-color="#f3f7f3"/>
+                <stop offset=".76" stop-color="#e8f2ed"/>
+                <stop offset="1" stop-color="#c7d9ce"/>
+              </linearGradient>
+              <radialGradient id="bead-shade" cx=".32" cy=".27" r=".85">
+                <stop offset="0" stop-color="#d5e5d9"/>
+                <stop offset=".72" stop-color="#adcbba"/>
+                <stop offset="1" stop-color="#94b9a8"/>
+              </radialGradient>
+              <pattern id="screen" width="5" height="5" patternUnits="userSpaceOnUse">
+                <path d="M1 0v5" stroke="#7c9c90" stroke-width="1.4"/>
+              </pattern>
+              <clipPath id="bed-window"><rect x="76" y="47" width="547" height="155" rx="20"/></clipPath>
+            </defs>
+            <text x="63" y="28">Inlet</text>
+            <text x="682" y="28" text-anchor="end">Detector</text>
+            <path d="M15 125h670" stroke="#78988c" stroke-width="14" stroke-linecap="round"/>
+            <path d="M15 125h670" stroke="#f7faf7" stroke-width="8"/>
+            <rect x="60" y="36" width="579" height="177" rx="29" fill="url(#housing)" stroke="#6d9283" stroke-width="1.6"/>
+            <rect x="76" y="47" width="547" height="155" rx="20" fill="#fcfefa"/>
+            <g clip-path="url(#bed-window)">
+              <rect x="77" y="47" width="546" height="155" fill="#e7f1eb"/>
+              <g id="packing-beads"></g>
+              <rect x="78" y="49" width="11" height="151" fill="url(#screen)"/>
+              <rect x="610" y="49" width="11" height="151" fill="url(#screen)"/>
+              <path d="M99 126H604" stroke="#779b8b" stroke-width="1" stroke-dasharray="2 9" opacity=".5"/>
+            </g>
+            <rect x="76" y="47" width="547" height="155" rx="20" fill="none" stroke="#7e9e91"/>
+            <rect x="651" y="104" width="32" height="42" rx="6" fill="#e4efea" stroke="#6b917f" stroke-width="1.5"/>
+            <rect x="658" y="113" width="18" height="24" rx="5" fill="#fbfefa" stroke="#86a79a"/>
+            <path id="sample-route" class="route sample-route"/>
+            <path id="reference-route" class="route reference-route"/>
+            <g id="sample-particles" class="molecule-probe" fill="#00785f"></g>
+            <g id="reference-particles" class="molecule-probe" fill="#a34c22"></g>
+            <path class="flow-arrow" d="M270 232h145v-4l11 5-11 5v-4H270z"/>
+          </svg>
+        </div>
+        <div class="run-controls">
+          <button type="button" id="play" class="run-button"><span class="play-icon" id="play-icon" aria-hidden="true"></span><span id="play-text">Run separation</span></button>
+          <button type="button" id="restart">Restart</button>
+          <div class="scrub">
+            <div class="input-label"><label for="run-volume">Run position</label><output id="volume-value" for="run-volume" aria-live="off">0.0 mL</output></div>
+            <input id="run-volume" type="range" min="0" max="21" step=".1" value="0">
+          </div>
+        </div>
+        <figcaption class="lesson-note">The paths illustrate visits to the pores. The run position tracks the volume of mobile phase pumped through the column.</figcaption>
+      </figure>
+
+      <figure class="view">
+        <div class="view-header">
+          <h2>Chromatogram</h2>
+          <p>Peak positions shift as pore access changes.</p>
+        </div>
+        <div class="graph-visual">
+          <svg class="graph" viewBox="0 0 432 207" role="img" aria-label="Predicted sample and reference peaks, with detector signal drawn during the run.">
+            <defs><clipPath id="live-clip"><rect id="live-width" x="44" y="17" width="0" height="151"/></clipPath></defs>
+            <g id="graph-axes"></g>
+            <path id="sum-preview" class="signal preview"/>
+            <path id="sample-curve" class="sample-curve"/>
+            <path id="ref-curve" class="ref-curve"/>
+            <path id="live-signal" class="signal" clip-path="url(#live-clip)"/>
+            <line id="progress-line" class="progress-line" y1="17" y2="165" visibility="hidden"/>
+          </svg>
+        </div>
+        <table class="readings">
+          <caption class="sr-only">Predicted pore access and elution volumes</caption>
+          <thead><tr><th scope="col">Solute</th><th scope="col">Pore access</th><th scope="col">Elution volume</th></tr></thead>
+          <tbody>
+            <tr><th scope="row" class="species"><span class="symbol" aria-hidden="true"></span>Sample</th><td id="sample-access">33%</td><td id="sample-elution">11.92 mL</td></tr>
+            <tr><th scope="row" class="species"><span class="symbol reference" aria-hidden="true"></span>Reference <span class="numeric">(4 nm)</span></th><td id="ref-access">18%</td><td id="ref-elution">10.20 mL</td></tr>
+          </tbody>
+        </table>
+        <p class="run-status" id="prediction" aria-live="polite"></p>
+      </figure>
+    </div>
+  </section>
+
+  <details class="model">
+    <summary>How the model works</summary>
+    <div>
+      <p><strong>Static size</strong> is a geometric measurement that depends on how you define the boundary. <strong>Hydrodynamic radius</strong> describes how the solute diffuses in solution. Shape, flexibility and solvation can affect that radius. The slider varies it directly while holding the geometric reference drawing fixed.</p>
+      <p>The model treats each solute as an equivalent sphere and the pores as cylinders of one radius. The accessible fraction is <i>K</i><sub>SEC</sub> = [max(0, 1 − <i>R</i><sub>h</sub>/<i>R</i><sub>p</sub>)]². The predicted elution volume is <i>V</i><sub>e</sub> = <i>V</i><sub>0</sub> + <i>K</i><sub>SEC</sub>(<i>V</i><sub>t</sub> − <i>V</i><sub>0</sub>). Here <i>V</i><sub>0</sub> = 8 mL and <i>V</i><sub>t</sub> = 20 mL, including the liquid in the pores.</p>
+      <p>The plot uses illustrative Gaussian peaks and adds them to draw the detector trace. Real packings have a range of pore sizes, and unwanted interactions can shift where a solute elutes.</p>
+      <p><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8410290/">Hydrodynamic radius and SEC</a> · <a href="https://doi.org/10.1021/ac970968m">Cylindrical pore model</a></p>
+    </div>
+  </details>
+  <p class="credit">Illustrations and animation processed by PolygonCyber</p>
+  <noscript><p>This simulator needs JavaScript to animate the column and recalculate the peaks.</p></noscript>
+</main>
+<script>
+(() => {
+  'use strict';
+
+  const ns = 'http://www.w3.org/2000/svg';
+  const find = id => document.getElementById(id);
+  const voidVolume = 8;
+  const totalVolume = 20;
+  const runEnd = 21;
+  const referenceRadius = 4;
+  const peakWidth = 0.29;
+  const volumePerMillisecond = runEnd / 7600;
+  const chart = { left: 44, right: 412, top: 24, bottom: 165, first: 7, last: 21 };
+  const solute = find('solute-radius');
+  const pore = find('pore-radius');
+  const scrub = find('run-volume');
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const trailSize = 4;
+  const beadCentres = [132, 219, 306, 393, 480, 567];
+  const flowState = { volume: 0, running: false, previousTime: 0, frame: 0 };
+  let species = [];
+
+  function svgElement(type, attributes) {
+    const element = document.createElementNS(ns, type);
+    for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
+    return element;
+  }
+
+  function drawChain(group, color) {
+    const xy = [[87,80],[83,66],[94,55],[111,51],[126,57],[139,50],[153,61],[157,78],[147,91],
+      [133,96],[120,90],[106,99],[95,91],[106,79],[118,69],[132,75],[132,85]];
+    const points = xy.map(point => point.join(',')).join(' ');
+    group.append(svgElement('polyline', {
+      points, fill: 'none', stroke: color, 'stroke-width': 4, 'stroke-linejoin': 'round'
+    }));
+    for (const [x, y] of xy) {
+      group.append(svgElement('circle', { cx: x, cy: y, r: 4.9, fill: color, stroke: '#f8fbf8', 'stroke-width': 1.25 }));
+    }
+  }
+  drawChain(find('static-chain'), '#536b61');
+  drawChain(find('solution-chain'), '#00785f');
+
+  function pocket(x, upper) {
+    const y = upper ? 91 : 160;
+    const side = upper ? 1 : -1;
+    return `M ${x-18},${y+side*34} C ${x-31},${y+side*4} ${x-16},${y-side*10} ${x},${y-side*3}
+      S ${x+19},${y+side*16} ${x+16},${y+side*35}`;
+  }
+
+  const beadGroup = find('packing-beads');
+  for (const [index, x] of beadCentres.entries()) {
+    for (const upper of [true, false]) {
+      const y = upper ? 91 : 160;
+      const edge = upper ? -1 : 1;
+      // Semicircular cutouts face the central stream. Channels depict solvent-filled pockets.
+      const rim = upper
+        ? `M${x-39} 86a39 39 0 1 1 78 0c0 18-17 24-30 29c-8 3-12 5-18 4c-18-3-48-12-48-33Z`
+        : `M${x-39} 165c0-19 27-31 44-33c11-1 32 12 34 33a39 39 0 1 1-78 0Z`;
+      beadGroup.append(
+        svgElement('path', { d: rim, fill: 'url(#bead-shade)', stroke: '#6f9483', 'stroke-width': 1.25 }),
+        svgElement('path', { d: pocket(x, upper), fill: 'none', stroke: '#eaf6ee', 'stroke-width': 10, 'stroke-linecap': 'round' }),
+        svgElement('path', {
+          d: `M${x-10},${y}q-15,${edge*18} -9,${edge*29}m15,${edge*18} 17,${edge*11} 20,${edge*22}`,
+          fill: 'none', stroke: '#eaf6ee', 'stroke-width': 4, 'stroke-linecap': 'round'
+        })
+      );
+      const dotXs = [-27, -8, 15, 29, 5];
+      for (const [j, dx] of dotXs.entries()) {
+        beadGroup.append(svgElement('circle', {
+          cx: x + dx, cy: y + edge * (12 + (index * 5 + j * 11) % 14), r: 1.6,
+          fill: '#83a997', opacity: 0.65
+        }));
+      }
+    }
+  }
+
+  function makeProbe(group, shape) {
+    const particles = [];
+    for (let i = trailSize; i >= 0; i--) {
+      const marker = svgElement(shape, i === 0 ? { stroke: '#fdfefa', 'stroke-width': 2 } : { class: 'tail' });
+      group.append(marker);
+      particles.push(marker);
+    }
+    return particles.reverse();
+  }
+
+  const sample = { route: find('sample-route'), markers: makeProbe(find('sample-particles'), 'circle'), shape: 'round', direction: 'upper' };
+  const reference = { route: find('reference-route'), markers: makeProbe(find('reference-particles'), 'rect'), shape: 'square', direction: 'lower' };
+
+  function chartX(volume) {
+    return chart.left + (volume - chart.first) / (chart.last - chart.first) * (chart.right - chart.left);
+  }
+
+  function chartY(signal) {
+    return chart.bottom - signal / 2.15 * (chart.bottom - chart.top);
+  }
+
+  function chartLabel(x, y, text, attributes) {
+    const label = svgElement('text', { x, y, 'text-anchor': 'middle', ...attributes });
+    label.textContent = text;
+    return label;
+  }
+
+  const axes = find('graph-axes');
+  axes.append(svgElement('path', {
+    d: `M${chart.left} ${chart.top}V${chart.bottom}H${chart.right}`, fill: 'none', class: 'axis'
+  }));
+  for (const [volume, label] of [[8, 'V₀'], [20, 'Vₜ']]) {
+    const x = chartX(volume);
+    axes.append(
+      svgElement('line', { x1: x, x2: x, y1: chart.top + 2, y2: chart.bottom, class: 'guide' }),
+      chartLabel(x, chart.top - 5, label, { class: 'axis-label' })
+    );
+  }
+  for (const tick of [8, 12, 16, 20]) {
+    const x = chartX(tick);
+    axes.append(svgElement('path', { d: `M${x} ${chart.bottom}v5`, class: 'tick' }), chartLabel(x, 184, String(tick)));
+  }
+  axes.append(
+    chartLabel(18, 98, 'Signal', { transform: 'rotate(-90 18 98)', class: 'axis-label' }),
+    chartLabel(228, 203, 'Elution volume (mL)', { class: 'axis-label' })
+  );
+
+  function buildRoute(model) {
+    const upper = model.direction === 'upper';
+    const lane = upper ? 121 : 132;
+    const numberOfVisits = Math.min(5, Math.ceil(model.access * 5));
+    const visits = upper ? [0, 2, 4, 1, 3] : [1, 3, 5, 0, 4];
+    const picked = new Set(visits.slice(0, numberOfVisits));
+    let path = `M28,${lane} H82`;
+    for (const [index, x] of beadCentres.entries()) {
+      if (!picked.has(index)) continue;
+      const depth = 7 + model.access * 23;
+      const bottom = upper ? lane - depth : lane + depth;
+      const middle = (lane + bottom) / 2;
+      path += ` H${x-18} C${x-23},${middle} ${x-17},${bottom} ${x-2},${bottom}
+        C${x+11},${bottom} ${x+18},${middle} ${x+16},${lane}`;
+    }
+    model.route.setAttribute('d', path + ' H610 Q630,125 668,125');
+    model.pathLength = model.route.getTotalLength();
+  }
+
+  function updateSpecies(model, radius, poreRadius) {
+    model.radius = radius;
+    model.access = Math.max(0, 1 - radius / poreRadius) ** 2;
+    model.elution = voidVolume + model.access * (totalVolume - voidVolume);
+    buildRoute(model);
+    return model;
+  }
+
+  function gaussian(volume, peak) {
+    return Math.exp(-0.5 * ((volume - peak) / peakWidth) ** 2);
+  }
+
+  function plot(signal) {
+    const points = [];
+    for (let i = 0; i <= 260; i++) {
+      const volume = chart.first + i / 260 * (chart.last - chart.first);
+      points.push(`${chartX(volume).toFixed(2)},${chartY(signal(volume)).toFixed(2)}`);
+    }
+    return 'M' + points.join(' L');
+  }
+
+  function updatePrediction() {
+    let prediction;
+    const gap = sample.elution - reference.elution;
+    if (sample.access === 0 && reference.access === 0) {
+      prediction = 'Both solutes are excluded and elute together at the void volume V₀.';
+    } else if (Math.abs(gap) < 0.005) {
+      prediction = 'The solutes have the same pore access and elute together.';
+    } else if (Math.abs(gap) < 4 * peakWidth) {
+      prediction = 'The peaks overlap. The two solutes have similar elution volumes.';
+    } else {
+      const earlier = gap < 0 ? 'sample' : 'reference';
+      prediction = `The ${earlier} elutes first because it accesses less pore liquid.`;
+    }
+    if (find('prediction').textContent !== prediction) find('prediction').textContent = prediction;
+  }
+
+  function placeMarker(marker, point, size, square) {
+    if (square) {
+      marker.setAttribute('x', point.x - size);
+      marker.setAttribute('y', point.y - size);
+      marker.setAttribute('width', size * 2);
+      marker.setAttribute('height', size * 2);
+      marker.setAttribute('rx', size * 0.28);
+    } else {
+      marker.setAttribute('cx', point.x);
+      marker.setAttribute('cy', point.y);
+      marker.setAttribute('r', size);
+    }
+  }
+
+  function drawFlow(volume) {
+    for (const model of species) {
+      const size = 4.6 + model.radius * 0.44;
+      for (const [i, marker] of model.markers.entries()) {
+        const position = (volume - i * 0.4) / model.elution;
+        if (position < 0 || position > 1.045 || (reducedMotion.matches && flowState.running)) {
+          marker.setAttribute('visibility', 'hidden');
+          continue;
+        }
+        marker.setAttribute('visibility', 'visible');
+        const point = model.route.getPointAtLength(Math.min(1, position) * model.pathLength);
+        placeMarker(marker, point, i ? size * 0.58 : size, model.shape === 'square');
+      }
+    }
+  }
+
+  function drawVolume(volume) {
+    flowState.volume = volume;
+    scrub.value = volume;
+    find('volume-value').value = `${volume.toFixed(1)} mL`;
+    scrub.setAttribute('aria-valuetext', `${volume.toFixed(1)} millilitres`);
+    const at = chartX(Math.max(chart.first, volume));
+    find('live-width').setAttribute('width', at - chart.left);
+    const cursor = find('progress-line');
+    cursor.setAttribute('x1', at);
+    cursor.setAttribute('x2', at);
+    cursor.setAttribute('visibility', volume < chart.first ? 'hidden' : 'visible');
+    drawFlow(volume);
+  }
+
+  function updateButton() {
+    const playing = flowState.running;
+    const atEnd = flowState.volume >= runEnd;
+    const middle = flowState.volume > 0 && !atEnd;
+    find('play-text').textContent = playing ? 'Pause' : atEnd ? 'Replay' : middle ? 'Resume' : 'Run separation';
+    find('play-icon').dataset.playing = String(playing);
+  }
+
+  function pause() {
+    if (flowState.frame) cancelAnimationFrame(flowState.frame);
+    flowState.running = false;
+    flowState.frame = 0;
+    updateButton();
+  }
+
+  function animate(timestamp) {
+    if (!flowState.running) return;
+    const delta = flowState.previousTime ? Math.min(timestamp - flowState.previousTime, 65) : 0;
+    flowState.previousTime = timestamp;
+    drawVolume(Math.min(runEnd, flowState.volume + delta * volumePerMillisecond));
+    if (flowState.volume >= runEnd) pause();
+    else flowState.frame = requestAnimationFrame(animate);
+  }
+
+  function configureModel() {
+    pause();
+    const radius = Number(solute.value);
+    const poreRadius = Number(pore.value);
+    find('solute-value').value = `${radius.toFixed(1)} nm`;
+    find('pore-value').value = `${poreRadius.toFixed(1)} nm`;
+    solute.setAttribute('aria-valuetext', `${radius.toFixed(1)} nanometres`);
+    pore.setAttribute('aria-valuetext', `${poreRadius.toFixed(1)} nanometres`);
+
+    const drawingScale = 7.2;
+    const right = 119 + radius * drawingScale;
+    find('hydro-envelope').setAttribute('r', radius * drawingScale);
+    find('hydro-fill').setAttribute('r', radius * drawingScale);
+    find('radius-guide').setAttribute('d', `M119 78H${right}`);
+    find('radius-end').setAttribute('cx', right);
+    find('pore-outline').setAttribute('r', poreRadius * drawingScale);
+    const accessibleRadius = Math.max(0, poreRadius - radius) * drawingScale;
+    find('pore-access').setAttribute('r', accessibleRadius);
+    find('pore-access').setAttribute('visibility', accessibleRadius ? 'visible' : 'hidden');
+    find('pore-cross').setAttribute('visibility', accessibleRadius ? 'hidden' : 'visible');
+
+    species = [updateSpecies(sample, radius, poreRadius), updateSpecies(reference, referenceRadius, poreRadius)];
+    const sampleSignal = volume => gaussian(volume, sample.elution);
+    const referenceSignal = volume => gaussian(volume, reference.elution);
+    find('sample-curve').setAttribute('d', plot(sampleSignal));
+    find('ref-curve').setAttribute('d', plot(referenceSignal));
+    const combined = plot(volume => sampleSignal(volume) + referenceSignal(volume));
+    find('sum-preview').setAttribute('d', combined);
+    find('live-signal').setAttribute('d', combined);
+    for (const [prefix, model] of [['sample', sample], ['ref', reference]]) {
+      const percentage = model.access > 0 && model.access < 0.01 ? '<1%' : `${Math.round(model.access * 100)}%`;
+      find(prefix + '-access').textContent = percentage;
+      find(prefix + '-elution').textContent = `${model.elution.toFixed(2)} mL`;
+    }
+    updatePrediction();
+    drawVolume(0);
+    updateButton();
+  }
+
+  find('play').addEventListener('click', () => {
+    if (flowState.running) {
+      pause();
+      return;
+    }
+    if (flowState.volume >= runEnd) drawVolume(0);
+    if (reducedMotion.matches) {
+      drawVolume(runEnd);
+      updateButton();
+      return;
+    }
+    flowState.previousTime = 0;
+    flowState.running = true;
+    updateButton();
+    flowState.frame = requestAnimationFrame(animate);
+  });
+  find('restart').addEventListener('click', () => {
+    pause();
+    drawVolume(0);
+    updateButton();
+  });
+  scrub.addEventListener('input', () => {
+    pause();
+    drawVolume(Number(scrub.value));
+    updateButton();
+  });
+  solute.addEventListener('input', configureModel);
+  pore.addEventListener('input', configureModel);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && flowState.running) pause();
+  });
+  configureModel();
+})();
+</script>
+</body>
+</html>
