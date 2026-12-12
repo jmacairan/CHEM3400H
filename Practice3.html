@@ -1,0 +1,589 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="CHEM3400H practice questions and worked solutions for Lectures 18–24.">
+  <title>The rest of the semester</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #17232e;
+      --muted: #495d69;
+      --navy: #123f52;
+      --teal: #0f6d73;
+      --line: #cad8dc;
+      --page: #f1f5f6;
+      --paper: #fff;
+      --selected: #e5f4f3;
+      --correct: #e5f3e9;
+      --wrong: #fdeae7;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--page);
+      color: var(--ink);
+      font: 16px/1.55 Arial, Helvetica, sans-serif;
+    }
+    button, textarea { font: inherit; }
+    :focus-visible { outline: 3px solid #c58800; outline-offset: 3px; }
+    [hidden] { display: none !important; }
+    .wrap { width: min(58rem, calc(100% - 2rem)); margin-inline: auto; }
+    header { padding: 2.1rem 0; background: var(--navy); color: var(--paper); }
+    h1 { margin: 0; font-size: clamp(1.8rem, 5vw, 2.7rem); line-height: 1.12; }
+    main { padding-block: 1.2rem 2rem; }
+    h2 { margin: 0 0 .8rem; color: var(--navy); font-size: 1.32rem; }
+    .equations, .question {
+      margin-bottom: .95rem;
+      padding: 1.1rem 1.25rem;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: .55rem;
+    }
+    .equations { border-top: 4px solid var(--teal); }
+    .equation-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 15.5rem), 1fr));
+      gap: .65rem;
+    }
+    .equation-card {
+      padding: .65rem .75rem;
+      background: #f7fafb;
+      border: 1px solid var(--line);
+      border-radius: .35rem;
+    }
+    .equation-card h3 { margin: 0 0 .3rem; color: var(--navy); font-size: .96rem; }
+    .equation-card p { margin: .26rem 0; font-size: .92rem; }
+    .equation-card .formula { font-family: Georgia, serif; font-size: 1.02rem; }
+    .equation-note { color: var(--muted); }
+    #questions-heading { margin-top: 1.35rem; }
+    .prompt { margin: 0 0 .65rem; font-size: 1.05rem; line-height: 1.45; }
+    .number { color: var(--teal); margin-right: .2rem; }
+    .question p { margin: .3rem 0 .65rem; }
+    fieldset { padding: 0; margin: 0; border: 0; min-width: 0; }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+      border: 0;
+    }
+    .choice {
+      display: flex;
+      align-items: flex-start;
+      gap: .55rem;
+      min-height: 44px;
+      margin: .38rem 0;
+      padding: .52rem .68rem;
+      border: 1px solid var(--line);
+      border-radius: .35rem;
+      cursor: pointer;
+    }
+    .choice input { flex: 0 0 auto; margin: .31rem 0 0; accent-color: var(--teal); }
+    .choice:hover { background: #f7fafb; }
+    .choice:has(input:checked) { background: var(--selected); border-color: var(--teal); }
+    .choice.correct { background: var(--correct); border-color: #4e9061; }
+    .choice.incorrect { background: var(--wrong); border-color: #bf6357; }
+    .response-label { display: block; margin: .3rem 0 .25rem; color: var(--muted); }
+    textarea {
+      display: block;
+      width: 100%;
+      min-height: 5.5rem;
+      resize: vertical;
+      padding: .55rem .65rem;
+      color: var(--ink);
+      background: var(--paper);
+      border: 1px solid #859ca5;
+      border-radius: .35rem;
+    }
+    .actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: .65rem 1rem;
+      flex-wrap: wrap;
+      margin-top: .6rem;
+    }
+    .status { color: var(--muted); font-size: .88rem; }
+    .reveal {
+      min-height: 44px;
+      padding: .42rem .82rem;
+      background: var(--paper);
+      color: var(--navy);
+      border: 1.5px solid var(--teal);
+      border-radius: .35rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .reveal:hover:not(:disabled) { background: var(--selected); }
+    .reveal:disabled { border-color: #a7b5ba; color: #5f6a6e; cursor: not-allowed; }
+    .solution {
+      margin-top: .65rem;
+      padding: .65rem .8rem;
+      background: var(--correct);
+      border-left: .24rem solid #4e9061;
+      border-radius: .27rem;
+    }
+    .solution p { margin: 0; }
+    .solution p + p { margin-top: .45rem; }
+    footer { text-align: center; color: var(--muted); padding: 0 1rem 1.4rem; }
+
+    @media (max-width: 480px) {
+      .wrap { width: calc(100% - 1rem); }
+      header { padding: 1.5rem .35rem; }
+      .equations, .question { padding: .85rem; }
+      .reveal { width: 100%; }
+    }
+    @media print {
+      body, header { background: #fff; color: #000; }
+      header { padding: 0 0 .7rem; }
+      .wrap { width: 100%; }
+      .question, .equation-card { break-inside: avoid; }
+      .actions { display: none; }
+      textarea { min-height: 4rem; }
+    }
+  </style>
+</head>
+<body>
+  <header><div class="wrap"><h1>The rest of the semester</h1></div></header>
+  <main class="wrap">
+    <section class="equations" aria-labelledby="equations-heading">
+      <h2 id="equations-heading">Equations and relationships</h2>
+      <div class="equation-grid">
+        <div class="equation-card">
+          <h3>Ion exchange</h3>
+          <p class="formula">pH &gt; pI → net negative</p>
+          <p class="formula">pH &lt; pI → net positive</p>
+          <p class="equation-note">Anion exchangers bind anions. Cation exchangers bind cations. More competing salt generally weakens binding.</p>
+        </div>
+        <div class="equation-card">
+          <h3>Affinity and binding rates</h3>
+          <p class="formula">T + L ⇌ TL</p>
+          <p class="formula">K<sub>D</sub> = k<sub>off</sub>/k<sub>on</sub> = 1/K<sub>A</sub></p>
+          <p class="equation-note">T is the target. L is the ligand. A lower K<sub>D</sub> means stronger equilibrium binding.</p>
+        </div>
+        <div class="equation-card">
+          <h3>Langmuir binding</h3>
+          <p class="formula">q/q<sub>max</sub> = C/(K<sub>D</sub> + C)</p>
+          <p class="equation-note">C is the free target concentration at equilibrium. At C = K<sub>D</sub>, half the sites are occupied.</p>
+        </div>
+        <div class="equation-card">
+          <h3>SEC pore access</h3>
+          <p class="formula">K<sub>av</sub> = (V<sub>e</sub> − V<sub>0</sub>)/(V<sub>t</sub> − V<sub>0</sub>)</p>
+          <p class="equation-note">V<sub>e</sub> is elution volume. V<sub>0</sub> is void volume (full exclusion). V<sub>t</sub> is total permeation volume.</p>
+        </div>
+        <div class="equation-card">
+          <h3>SEC calibration</h3>
+          <p class="formula">Conventional: log<sub>10</sub>(M) vs. V<sub>e</sub></p>
+          <p class="formula">Universal: log<sub>10</sub>([η]M) vs. V<sub>e</sub></p>
+          <p class="equation-note">Use the calibrated range. For universal calibration, divide the assigned [η]M by the sample's intrinsic viscosity [η].</p>
+        </div>
+        <div class="equation-card">
+          <h3>Molar mass averages</h3>
+          <p class="formula">M<sub>n</sub> = Σ(N<sub>i</sub>M<sub>i</sub>)/ΣN<sub>i</sub></p>
+          <p class="formula">M<sub>w</sub> = Σ(N<sub>i</sub>M<sub>i</sub><sup>2</sup>)/Σ(N<sub>i</sub>M<sub>i</sub>)</p>
+          <p class="formula">Đ = M<sub>w</sub>/M<sub>n</sub></p>
+          <p class="equation-note">N<sub>i</sub> is the number of chains with molar mass M<sub>i</sub>.</p>
+        </div>
+        <div class="equation-card">
+          <h3>Detector alignment and peak area</h3>
+          <p class="formula">Δt = V<sub>between detectors</sub>/F</p>
+          <p class="formula">Area % = 100 × peak area/total peak area</p>
+          <p class="equation-note">F is volume flow rate. Pair scattering and concentration from the same SEC slice.</p>
+        </div>
+        <div class="equation-card">
+          <h3>Signal and noise</h3>
+          <p class="formula">S/N = peak height/baseline noise</p>
+          <p class="equation-note">Use the same units and the method's noise convention. In the lecture examples, roughly 3 supports detection and 10 supports quantitation if other checks pass.</p>
+        </div>
+        <div class="equation-card">
+          <h3>Recovery</h3>
+          <p class="formula">Check standard % = 100 × measured/known</p>
+          <p class="formula">Spike % = 100 × (spiked − unspiked)/added</p>
+          <p class="equation-note">Express all amounts or concentrations on the same basis and apply the method's acceptance limits.</p>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="questions-heading">
+      <h2 id="questions-heading">Questions and solutions</h2>
+      <div id="questions"></div>
+      <noscript><p>Enable JavaScript to enter responses and reveal solutions.</p></noscript>
+    </section>
+  </main>
+  <footer><small>Created with PolygonCyber</small></footer>
+
+  <script>
+    const questions = [
+      // Lecture 18
+      {
+        prompt: 'A protein with pI 5.4 must bind an anion exchanger at pH 7.0. Which starting buffer is most suitable?',
+        choices: [
+          'pH 4.8 with low salt',
+          'pH 7.0 with sufficient buffering capacity and low starting ionic strength',
+          'pH 7.0 with the highest salt concentration in the method',
+          'pH 5.4 with low salt'
+        ],
+        correct: 1,
+        solution: 'At pH 7.0 the protein is net negative, so it can bind the positively charged anion exchanger. Low starting ionic strength limits competition from mobile-phase ions.'
+      },
+      {
+        prompt: 'What should happen when a suppressor is working properly in an ion chromatograph with conductivity detection?',
+        choices: [
+          'The column changes from anion exchange to cation exchange.',
+          'The detector stops responding to ions.',
+          'The eluent conductivity increases until it matches the analyte conductivity.',
+          'The eluent background falls while the analyte gives a measurable conductivity signal.'
+        ],
+        correct: 3,
+        solution: 'The suppressor converts the highly conductive eluent to a less conductive form. The analyte signal is easier to distinguish from the eluent background.'
+      },
+      {
+        prompt: 'Two proteins elute together during a single jump to high salt. How could you change the salt program to separate them? Explain.',
+        solution: 'Use a shallow continuous salt gradient through the range in which the proteins elute. Salt ions compete for exchange sites. Increasing competition gradually can allow the less strongly bound protein to elute before the other.'
+      },
+      {
+        prompt: 'After each high-salt run, the instrument returns to the starting buffer for only one minute. Retention times get shorter over five injections. Explain a likely cause and give one test.',
+        solution: 'Residual salt can make the next run start at too high an ionic strength. The injected proteins bind less strongly and elute earlier. Extend re-equilibration and check that the starting conductivity returns to its expected value before reinjecting.'
+      },
+      {
+        prompt: 'Two protein variants differ slightly in pI and overlap on a salt gradient. Which alternative uses that small pI difference directly?',
+        choices: [
+          'Chromatofocusing on a weak ion exchanger with a pH gradient',
+          'A faster salt step at constant pH',
+          'A change in conductivity detector gain',
+          'A larger injection at the original conditions'
+        ],
+        correct: 0,
+        solution: 'With an appropriate pH gradient on a weak ion exchanger, the proteins approach their isoelectric points at different positions or times. Near its pI, each protein loses most of its net charge and can elute.'
+      },
+      // Lecture 19
+      {
+        prompt: 'A protein and several impurities have similar net charge. You have an immobilized ligand that recognizes a surface feature unique to the target. What is your best first approach?',
+        choices: [
+          'SEC, because similar net charge guarantees different size',
+          'Ion exchange, because the proteins have similar net charge',
+          'Affinity capture using the immobilized ligand',
+          'Conductivity detection without a separation'
+        ],
+        correct: 2,
+        solution: 'Affinity capture uses the specific, reversible recognition of the target by the immobilized ligand. The charge similarity gives ion exchange little selectivity on that basis alone.'
+      },
+      {
+        prompt: 'Ligand A has k<sub>on</sub> = 2.0 × 10<sup>5</sup> M<sup>−1</sup> s<sup>−1</sup> and k<sub>off</sub> = 4.0 × 10<sup>−3</sup> s<sup>−1</sup>. Ligand B has both rates ten times smaller. Calculate K<sub>D</sub> for each and predict which complex dissociates more slowly during a wash.',
+        solution: 'A: (4.0 × 10<sup>−3</sup>)/(2.0 × 10<sup>5</sup>) = 2.0 × 10<sup>−8</sup> M (20 nM). Both rates change by the same factor, so B also has K<sub>D</sub> = 20 nM. B dissociates more slowly because it has the smaller k<sub>off</sub>.'
+      },
+      {
+        prompt: 'The free target concentration at equilibrium is 6 µM and K<sub>D</sub> is 18 µM. What fraction of sites is occupied? Does that number give the fraction of target recovered from the sample?',
+        solution: 'q/q<sub>max</sub> = 6/(18 + 6) = 0.25, so 25% of sites are occupied. Recovery depends on how much target was loaded, usable capacity, binding during loading and losses in later steps. The fraction of sites occupied does not specify recovery.'
+      },
+      {
+        prompt: 'A bulky target binds a soluble ligand strongly but is poorly captured when the same ligand is attached directly to a bead. Which change most directly tests restricted access to the ligand?',
+        choices: [
+          'Move the UV detector after the collection vial.',
+          'Attach the ligand through a suitable spacer arm.',
+          'Choose a faster detector response time.',
+          'Increase the sample concentration without changing the resin.'
+        ],
+        correct: 1,
+        solution: 'A spacer arm moves the ligand away from the bead surface, giving the bulky target better access. Strong solution affinity alone does not guarantee that the immobilized ligand is accessible.'
+      },
+      {
+        prompt: 'A blank elution from a new molecularly imprinted polymer produces a small peak at the target retention time. Give one resin-related explanation and one check.',
+        solution: 'Residual template may be leaching from the imprinted polymer. Run elution blanks on the imprinted resin and a non-imprinted control, or test whether the blank peak falls after extra template removal. A retention-time match alone is insufficient to identify the blank peak.'
+      },
+      // Lecture 20
+      {
+        prompt: 'A compatible antibody is loaded onto Protein A resin. Which fraction should contain most of the antibody in a successful bind–wash–elute run?',
+        choices: [
+          'The wash under the original binding conditions',
+          'The first load flow-through',
+          'The pre-load equilibration buffer',
+          'The elution fraction collected after weakening the interaction'
+        ],
+        correct: 3,
+        solution: 'The antibody binds through its Fc region during loading and stays on the resin during washing. The elution condition weakens that interaction so the antibody can be collected.'
+      },
+      {
+        prompt: 'Why can lowering the pH release a bound antibody from Protein A?',
+        choices: [
+          'Lower pH increases the size of the resin pores.',
+          'The pH change prevents the detector from seeing the antibody.',
+          'The pH change alters protonation at the binding interface and weakens binding.',
+          'Lower pH necessarily breaks the antibody into its component chains.'
+        ],
+        correct: 2,
+        solution: 'Changing protonation can disrupt the interactions between the antibody Fc region and Protein A. Collecting into a suitable neutralization buffer can limit exposure to the low-pH eluate.'
+      },
+      {
+        prompt: 'One elution condition gives the largest antibody peak but low activity. A milder condition gives a slightly smaller peak and substantially higher activity. What would you measure before deciding which fractions to keep?',
+        solution: 'Compare the amount of target recovered, its activity, purity and aggregation against the method requirements. UV peak height alone measures detector response. It cannot establish that the recovered antibody is active or pure.'
+      },
+      {
+        prompt: 'A tagged protein is damaged by a pH shift. A soluble competitor is available that reversibly occupies the same resin sites. How could you use it to elute the protein?',
+        solution: 'Add the competitor while keeping the pH within the protein’s stable range. The competitor occupies resin sites as the target dissociates, limiting rebinding and allowing the target to elute. Verify recovery and activity and remove the competitor if the next step requires it.'
+      },
+      {
+        prompt: 'Target first appears in the load flow-through after the column has received about half of its quoted equilibrium capacity. Which test best checks whether limited contact time is contributing?',
+        choices: [
+          'Repeat the load at a lower flow rate with the same sample and track when breakthrough begins.',
+          'Raise the detector gain for the elution peak.',
+          'Raise the flow rate to shorten the time needed to fill the column.',
+          'Collect a smaller fraction only after the elution peak.'
+        ],
+        correct: 0,
+        solution: 'A slower load gives the target longer to reach and bind the sites. If breakthrough occurs later in terms of mass loaded, the working capacity was limited in part by residence time. Equilibrium capacity and working capacity can differ.'
+      },
+      // Lecture 21
+      {
+        prompt: 'In ideal SEC, X cannot enter any pores, Y can enter some pores, and Z can enter all pores. What is the elution order?',
+        choices: ['Z → Y → X', 'X → Y → Z', 'Y → X → Z', 'X, Y and Z elute together'],
+        correct: 1,
+        solution: 'X elutes first near V<sub>0</sub> because it travels through the liquid between particles. Y elutes between V<sub>0</sub> and V<sub>t</sub>. Z elutes last near V<sub>t</sub> because it accesses all the pore liquid.'
+      },
+      {
+        prompt: 'An SEC column has V<sub>0</sub> = 6.5 mL and V<sub>t</sub> = 18.5 mL. A solute elutes at 11.3 mL. Calculate K<sub>av</sub> and describe what it means.',
+        solution: 'K<sub>av</sub> = (11.3 − 6.5)/(18.5 − 6.5) = 4.8/12.0 = 0.40. Under ideal size exclusion, the solute accesses about 40% of the pore liquid.'
+      },
+      {
+        prompt: 'Two large proteins elute together at the void volume on an SEC column. What change addresses that result most directly?',
+        choices: [
+          'Increase detector sensitivity on the same column.',
+          'Use a longer column with the same pore range.',
+          'Use a larger injection volume on the same column.',
+          'Choose a packing with larger pores that place both proteins in the fractionation range.'
+        ],
+        correct: 3,
+        solution: 'Both proteins are excluded by the current packing and have nearly the same K<sub>av</sub>. A pore range that lets both enter to different extents creates size selectivity.'
+      },
+      {
+        prompt: 'An SEC method resolves two proteins with a 30 µL injection. At the same mass of each protein, a 150 µL injection produces overlapping peaks. Explain the likely reason and suggest a change.',
+        solution: 'The larger injection introduces a wider starting band, so the eluting bands can overlap even at the same mass load. Reduce the injection volume toward the column’s recommended range and check that the sample remains soluble and within the mass loading limit.'
+      },
+      {
+        prompt: 'A retained peak elutes well after a verified fully permeating marker. What is the best first interpretation?',
+        choices: [
+          'The solute may interact with the packing, so check for retention beyond size exclusion.',
+          'All solutes with the same mass must elute after the marker.',
+          'The solute samples less pore liquid than a fully excluded species.',
+          'A later elution volume always means a smaller molar mass.'
+        ],
+        correct: 0,
+        solution: 'A solute cannot access more than the full pore liquid in ideal SEC. Attraction or adsorption to the packing can delay it beyond V<sub>t</sub>. Verify the marker and investigate sample–packing interactions before assigning a size.'
+      },
+      // Lecture 22
+      {
+        prompt: 'Within a straight-line log<sub>10</sub>(M) calibration, a 400 kDa standard elutes at 11.0 mL and a 100 kDa standard at 15.0 mL. Estimate the standard-equivalent mass for a peak at 13.0 mL.',
+        solution: '13.0 mL is halfway between the standards, so its log<sub>10</sub>(M) is halfway between their log values. The equivalent mass is the geometric mean, √(400 × 100) = 200 kDa, relative to these standards.'
+      },
+      {
+        prompt: 'A compact branched polymer and a linear polymer of the same true molar mass run in ideal SEC. Which result is most likely?',
+        choices: [
+          'They have identical elution volumes because their molar masses match.',
+          'The compact polymer elutes first because it accesses more pore liquid.',
+          'The compact polymer elutes later because its smaller effective size lets it enter more pores.',
+          'The compact polymer necessarily elutes at the void volume.'
+        ],
+        correct: 2,
+        solution: 'SEC separates by hydrodynamic size. A more compact chain of the same mass can enter more of the pore liquid and elute later than the linear chain.'
+      },
+      {
+        prompt: 'A universal SEC calibration assigns [η]M = 7.2 × 10<sup>6</sup> mL/mol to a peak. Its measured [η] is 60 mL/g. Calculate the molar mass in kDa.',
+        solution: 'M = (7.2 × 10<sup>6</sup> mL/mol)/(60 mL/g) = 1.2 × 10<sup>5</sup> g/mol, equivalent to 120 kDa.'
+      },
+      {
+        prompt: 'You have no suitable molar mass standards for a new polymer. Which setup can estimate molar mass across an SEC peak using scattering, provided the necessary optical input is known?',
+        choices: [
+          'SEC with a concentration detector alone',
+          'SEC–MALS with an aligned concentration detector and a suitable dn/dc',
+          'SEC with a pressure transducer and timed fraction collection',
+          'SEC–MALS alone, interpreting every larger scattering signal as larger mass'
+        ],
+        correct: 1,
+        solution: 'Multi-angle light scattering (MALS) plus concentration and the appropriate refractive-index increment dn/dc estimates slice molar mass. The method does not need a column-based molar mass calibration curve.'
+      },
+      {
+        prompt: 'A concentration detector is 0.24 mL downstream of the MALS detector. Flow is 0.80 mL/min. How far should you shift the raw concentration trace, and in which direction?',
+        solution: 'Δt = 0.24/0.80 = 0.30 min, or 18 s. Shift the downstream trace earlier by that amount to pair the concentration and scattering signals for the same sample slice.'
+      },
+      // Lecture 23
+      {
+        prompt: 'A model polymer sample contains four chains: 12, 12, 24 and 48 kDa. Calculate M<sub>n</sub>, M<sub>w</sub> and dispersity.',
+        solution: 'M<sub>n</sub> = (12 + 12 + 24 + 48)/4 = 24 kDa. M<sub>w</sub> = (12² + 12² + 24² + 48²)/96 = 33 kDa. Dispersity Đ = 33/24 = 1.375 (about 1.38).'
+      },
+      {
+        prompt: 'Sample A has chains of 20, 20 and 20 kDa. Sample B has chains of 10, 20 and 30 kDa. Both have M<sub>n</sub> = 20 kDa. Which has the greater dispersity, and why?',
+        solution: 'B has the greater dispersity. For A, M<sub>w</sub> = 20 kDa and Đ = 1. For B, M<sub>w</sub> = (10² + 20² + 30²)/60 ≈ 23.3 kDa and Đ ≈ 1.17. The heavier chains contribute a larger share of mass than of the chain count.'
+      },
+      {
+        prompt: 'In dilute SEC–MALS measurements of the same polymer chemistry, slice B scatters three times as strongly near zero angle as slice A. B also has three times the concentration. What do the signals support, assuming the optical contrast and model are appropriate?',
+        choices: [
+          'B has three times the molar mass of A.',
+          'B has one-third the molar mass of A.',
+          'B has nine times the molar mass of A.',
+          'The slices have approximately the same molar mass.'
+        ],
+        correct: 3,
+        solution: 'The scattering per unit concentration is approximately the same in both slices. The higher concentration can account for the stronger scattering from B.'
+      },
+      {
+        prompt: 'A protein SEC run shows an early shoulder with an integrated UV area of 36 and a main peak with area 864. SEC–MALS estimates 135 kDa at the shoulder and 45 kDa at the main peak. Give a one-sentence result you could report.',
+        solution: 'The early shoulder accounts for 36/(36 + 864) × 100 = 4.0% of integrated UV area, and its estimated molar mass is consistent with a trimer of the 45 kDa protein. Reporting a mass percentage would require suitable detector response and recovery evidence.'
+      },
+      {
+        prompt: 'A protein peak elutes late and tails. Raising ionic strength at fixed pH and flow makes it earlier and more symmetrical. A reference marker does not shift. What does that pattern suggest?',
+        solution: 'The result supports an attractive electrostatic interaction between the protein and packing under the original conditions. Salt can screen that interaction, reducing extra retention and tailing. The stable marker supports a protein-specific change. Check that the protein stays soluble and stable.'
+      },
+      {
+        prompt: 'Two polymer batches have the same M<sub>n</sub>, but the new batch has greater M<sub>w</sub> and more signal at high molar mass. What is the best interpretation?',
+        choices: [
+          'The new batch is less disperse because its M<sub>n</sub> is unchanged.',
+          'The new batch has greater dispersity, consistent with a greater contribution from high-mass material.',
+          'The batches must contain identical distributions.',
+          'The higher M<sub>w</sub> proves the new batch is more branched.'
+        ],
+        correct: 1,
+        solution: 'At the same M<sub>n</sub>, the larger M<sub>w</sub> gives larger Đ. The high-mass signal is consistent with that shift. Compare the full traces, recovery and method conditions before assigning a chemical cause.'
+      },
+      // Lecture 24
+      {
+        prompt: 'A neutral target favours an immiscible organic solvent. The chosen solvent is denser than water. After liquid–liquid extraction, which layer should you initially check for the target?',
+        choices: [
+          'The top layer, because it always contains the organic solvent',
+          'The interface only',
+          'The bottom layer, because it is the denser organic phase',
+          'Both layers must contain equal amounts'
+        ],
+        correct: 2,
+        solution: 'The denser organic phase is the bottom layer in this example. The given partition preference predicts that the target will favour that layer. Check recovery under the actual extraction conditions.'
+      },
+      {
+        prompt: 'In a solid-phase extraction method intended to retain the target, it is absent from the final eluate but present in the wash. What should you change first, and what fractions would you recheck?',
+        solution: 'Make the wash less effective at releasing the target, for example by reducing its elution strength for that sorbent. Check the load flow-through, wash and final eluate to see whether the target now stays on the sorbent until elution.'
+      },
+      {
+        prompt: 'On a particular anion exchanger, monovalent anion X is more strongly hydrated than monovalent anion Y. The method is known to retain the less strongly hydrated ion more strongly. Which assignment is the best starting prediction?',
+        choices: [
+          'X first and Y second. Check with single-analyte standards or spikes under the same conditions.',
+          'Y first and X second. Their common charge confirms the assignment.',
+          'X and Y must coelute because they have equal charge.',
+          'Peak height alone identifies which ion elutes first.'
+        ],
+        correct: 0,
+        solution: 'With the stated method behaviour, hydrated X interacts less strongly and should elute first. Standard or spike runs can support the assignments. Matching a retention time alone does not rule out coelution.'
+      },
+      {
+        prompt: 'A 20.0 mg/L check standard reads 20.2, 19.7 and 18.6 mg/L over a batch. The method accepts 95–105% recovery. Calculate the final recovery and decide whether to report the affected results.',
+        solution: 'Final recovery = 100 × 18.6/20.0 = 93.0%, below the 95% limit. Hold the affected results and apply the method’s procedure for a failed check. An independently prepared check standard can help separate a standard problem from instrument or calibration drift.'
+      },
+      {
+        prompt: 'An assigned HPLC peak is 0.48 mAU above the local baseline, and nearby baseline noise is 0.08 mAU. Using S/N ≈ 3 for detection and ≈ 10 for quantitation, what does the result support?',
+        choices: [
+          'No detection because S/N is below 3',
+          'Quantitation because S/N is above 3',
+          'Quantitation because the peak identity is supported',
+          'Detection below the quantitation benchmark, subject to the method’s reporting rules'
+        ],
+        correct: 3,
+        solution: 'S/N = 0.48/0.08 = 6. With identity supported, that is above the detection benchmark but below the quantitation benchmark.'
+      },
+      {
+        prompt: 'A stored HPLC sample has a new shoulder beside the target peak. What would you run next to investigate it, and what would you check before quantifying the target?',
+        solution: 'Compare the stored sample with a fresh sample, a target reference standard and a suitable blank. Check whether the shoulder is associated with storage or appears in the blank and whether it changes the target’s integrated area. Improve separation if the overlap affects quantitation and keep the shoulder unidentified until there is evidence for its identity.'
+      },
+      {
+        prompt: 'You are preparing a wet produce sample by QuEChERS. Put these steps in order: dispersive sorbent cleanup, homogenization, solvent extraction with salt-assisted partitioning, chromatographic analysis. Which separation suits a volatile, heat-stable target? Which suits a low-volatility, heat-sensitive target?',
+        solution: 'Homogenize → extract and partition → clean up the extract → analyze. GC suits the volatile, heat-stable target. LC is the better starting choice for the low-volatility, heat-sensitive target.'
+      },
+      {
+        prompt: 'A target is correctly identified in a produce extract. A spike added before preparation recovers 71%. An equal spike added after preparation recovers 99%. The method accepts 85–115%. Where is the likely problem, and what should happen to the affected result?',
+        solution: 'A near-quantitative post-preparation spike supports good response in the prepared extract. The poor pre-preparation spike suggests loss during extraction, transfer or cleanup. Hold the affected result because the pre-preparation spike fails the method criterion, and investigate those preparation steps.'
+      }
+    ];
+
+    const letters = ['A', 'B', 'C', 'D'];
+    const bank = document.getElementById('questions');
+
+    questions.forEach((question, index) => {
+      const number = index + 1;
+      const id = `q-${number}`;
+      const multipleChoice = Boolean(question.choices);
+      const article = document.createElement('article');
+      article.className = 'question';
+      article.id = id;
+      article.setAttribute('aria-labelledby', `${id}-prompt`);
+
+      const responseMarkup = multipleChoice
+        ? `<fieldset>
+             <legend class="sr-only">Choose one answer for question ${number}</legend>
+             ${question.choices.map((choice, choiceIndex) => `
+               <label class="choice">
+                 <input type="radio" name="${id}" value="${choiceIndex}">
+                 <span>${letters[choiceIndex]}. ${choice}</span>
+               </label>`).join('')}
+           </fieldset>`
+        : `<label class="response-label" for="${id}-response">Your answer</label>
+           <textarea id="${id}-response" rows="3" aria-describedby="${id}-status"></textarea>`;
+      const lockedMessage = multipleChoice ? 'Choose an answer to unlock.' : 'Write an answer to unlock.';
+      const solutionLabel = multipleChoice ? `Answer ${letters[question.correct]}.` : 'Suggested solution.';
+
+      article.innerHTML = `
+        <h3 class="prompt" id="${id}-prompt"><span class="number">${number}.</span> ${question.prompt}</h3>
+        ${responseMarkup}
+        <div class="actions">
+          <span class="status" id="${id}-status" role="status">${lockedMessage}</span>
+          <button class="reveal" type="button" aria-controls="${id}-solution" aria-expanded="false" disabled>Reveal solution</button>
+        </div>
+        <div class="solution" id="${id}-solution" tabindex="-1" hidden>
+          <p><strong>${solutionLabel}</strong> ${question.solution}</p>
+        </div>`;
+
+      const button = article.querySelector('.reveal');
+      const solution = article.querySelector('.solution');
+      const status = article.querySelector('.status');
+      const response = article.querySelector('textarea');
+      const choices = Array.from(article.querySelectorAll('input[type="radio"]'));
+      const selectedChoice = () => choices.find((input) => input.checked);
+      const hasAttempt = () => multipleChoice ? Boolean(selectedChoice()) : Boolean(response.value.trim());
+
+      function updateQuestion(reveal) {
+        const attempted = hasAttempt();
+        const visible = attempted && reveal;
+        button.disabled = !attempted;
+        solution.hidden = !visible;
+        button.textContent = visible ? 'Hide solution' : 'Reveal solution';
+        button.setAttribute('aria-expanded', String(visible));
+
+        choices.forEach((input, choiceIndex) => {
+          const label = input.closest('label');
+          label.classList.toggle('correct', visible && choiceIndex === question.correct);
+          label.classList.toggle('incorrect', visible && input.checked && choiceIndex !== question.correct);
+        });
+
+        if (visible && multipleChoice) {
+          status.textContent = Number(selectedChoice().value) === question.correct ? 'Correct.' : 'Compare your choice with the solution.';
+        } else {
+          status.textContent = attempted ? '' : lockedMessage;
+        }
+      }
+
+      // Changing an attempt hides the solution until the student explicitly reveals it again.
+      choices.forEach((input) => input.addEventListener('change', () => updateQuestion(false)));
+      if (response) response.addEventListener('input', () => updateQuestion(false));
+      button.addEventListener('click', () => {
+        updateQuestion(solution.hidden);
+        if (!solution.hidden) solution.focus();
+      });
+
+      bank.append(article);
+      updateQuestion(false);
+    });
+  </script>
+</body>
+</html>
